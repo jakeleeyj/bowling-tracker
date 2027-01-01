@@ -114,6 +114,7 @@ export default function BallPicker({
           placeholder="Search by ball name, e.g. Portal"
           aria-label="Search ball catalog"
           autoComplete="off"
+          autoCorrect="off"
           className="h-11 w-full rounded-lg border border-border bg-surface-light pl-9 pr-3 text-base text-text-primary outline-none placeholder:text-text-muted focus:border-blue"
         />
       </div>

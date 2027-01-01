@@ -104,7 +104,7 @@ function Select({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-11 w-full rounded-lg border border-border bg-surface-light px-3 text-sm capitalize text-text-primary outline-none focus:border-blue"
+        className="h-11 w-full rounded-lg border border-border bg-surface-light px-3 text-base capitalize text-text-primary outline-none focus:border-blue"
       >
         <option value="">—</option>
         {options.map((o) => (
@@ -385,7 +385,7 @@ export default function DrillingSpecsForm({
             onChange={(e) =>
               onChange({ ...draft, date_drilled: e.target.value })
             }
-            className="h-11 w-full rounded-lg border border-border bg-surface-light px-3 text-sm text-text-primary outline-none focus:border-blue"
+            className="h-11 w-full rounded-lg border border-border bg-surface-light px-3 text-base text-text-primary outline-none focus:border-blue"
           />
         </label>
         <label className="mt-3 block">
@@ -395,7 +395,7 @@ export default function DrillingSpecsForm({
             onChange={(e) => onChange({ ...draft, notes: e.target.value })}
             rows={2}
             maxLength={500}
-            className="w-full rounded-lg border border-border bg-surface-light px-3 py-2.5 text-sm text-text-primary outline-none focus:border-blue"
+            className="w-full rounded-lg border border-border bg-surface-light px-3 py-2.5 text-base text-text-primary outline-none focus:border-blue"
           />
         </label>
       </div>

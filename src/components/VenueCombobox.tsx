@@ -73,6 +73,8 @@ export default function VenueCombobox({
           ref={inputRef}
           type="text"
           placeholder="Select or type a venue"
+          autoComplete="off"
+          autoCorrect="off"
           value={open ? filter || value : value}
           onChange={(e) => handleInputChange(e.target.value)}
           onFocus={handleFocus}

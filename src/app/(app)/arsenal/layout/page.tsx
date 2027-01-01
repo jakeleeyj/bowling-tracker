@@ -283,9 +283,11 @@ export default function LayoutPage() {
         type="text"
         inputMode={inputMode}
         placeholder={"e.g. 3 3/8"}
+        autoComplete="off"
+        autoCorrect="off"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        className="h-11 w-full rounded-lg border border-border bg-surface-light px-3 text-sm text-text-primary outline-none placeholder:text-text-muted focus:border-blue"
+        className="h-11 w-full rounded-lg border border-border bg-surface-light px-3 text-base text-text-primary outline-none placeholder:text-text-muted focus:border-blue"
       />
     </label>
   );
@@ -544,6 +546,8 @@ export default function LayoutPage() {
                 value={ballName}
                 onChange={(e) => setBallName(e.target.value)}
                 placeholder="e.g. Storm Phaze II"
+                autoComplete="off"
+                autoCorrect="off"
                 maxLength={60}
                 className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface-light px-4 text-base text-text-primary outline-none placeholder:text-text-muted focus:border-blue"
               />

@@ -130,7 +130,7 @@ export default function StatsFilter({
             aria-label="From date"
             value={localDateFrom}
             onChange={(e) => handleDateChange(e.target.value, localDateTo)}
-            className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface-light px-3 text-sm text-text-primary outline-none focus:border-blue"
+            className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface-light px-3 text-base text-text-primary outline-none focus:border-blue"
           />
           <span className="text-xs text-text-muted">to</span>
           <input
@@ -138,7 +138,7 @@ export default function StatsFilter({
             aria-label="To date"
             value={localDateTo}
             onChange={(e) => handleDateChange(localDateFrom, e.target.value)}
-            className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface-light px-3 text-sm text-text-primary outline-none focus:border-blue"
+            className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface-light px-3 text-base text-text-primary outline-none focus:border-blue"
           />
         </div>
       )}

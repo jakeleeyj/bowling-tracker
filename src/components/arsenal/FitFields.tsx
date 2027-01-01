@@ -22,7 +22,9 @@ export function Field({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder ?? "e.g. 3 3/8"}
-        className="h-11 w-full rounded-lg border border-border bg-surface-light px-3 text-sm text-text-primary outline-none placeholder:text-text-muted focus:border-blue"
+        autoComplete="off"
+        autoCorrect="off"
+        className="h-11 w-full rounded-lg border border-border bg-surface-light px-3 text-base text-text-primary outline-none placeholder:text-text-muted focus:border-blue"
       />
     </label>
   );
