@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Ball } from "@/lib/database.types";
 import { BALL_BRANDS } from "@/lib/brands";
 import { parseMeasure, formatMeasure } from "@/lib/flightAnalysis";
+import FitFields, { Field } from "@/components/arsenal/FitFields";
 import BallPicker from "@/components/arsenal/BallPicker";
 import type { CatalogBall } from "@/lib/catalog";
 import {
@@ -79,77 +80,11 @@ export function draftFromBall(ball: Ball): BallDraft {
   return draft;
 }
 
-// The bowler's fit barely changes between balls — remember it on the device
-// so Add a Ball starts prefilled with the last drilling specs.
-const LAST_SPECS_KEY = "spare-me-last-specs";
-const SPEC_FIELDS = [
-  "span",
-  "pap_over",
-  "pap_up",
-  "finger_size",
-  "finger_size_2",
-  "finger_pitch_forward",
-  "finger_pitch_lateral",
-  "finger_pitch_forward_2",
-  "finger_pitch_lateral_2",
-  "thumb_size",
-  "thumb_pitch_forward",
-  "thumb_pitch_lateral",
-] as const;
-
-export function saveLastSpecs(draft: BallDraft): void {
-  const specs: Record<string, string | boolean> = { no_thumb: draft.no_thumb };
-  for (const key of SPEC_FIELDS) {
-    const v = draft[key];
-    if (typeof v === "string" && v.trim() !== "") specs[key] = v;
-  }
-  localStorage.setItem(LAST_SPECS_KEY, JSON.stringify(specs));
-}
-
-export function loadLastSpecs(): Partial<BallDraft> {
-  try {
-    const raw = localStorage.getItem(LAST_SPECS_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return typeof parsed === "object" && parsed !== null ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
 function draftPap(draft: BallDraft): { over: number; up: number } {
   const over = parseMeasure(draft.pap_over ?? "");
   const up = parseMeasure(draft.pap_up ?? "");
   if (Number.isFinite(over)) return { over, up: Number.isFinite(up) ? up : 0 };
   return draft.no_thumb ? { ...TWO_HANDED_PAP } : { over: 4.5, up: 0 };
-}
-
-function Field({
-  label,
-  value,
-  onChange,
-  placeholder,
-  inputMode,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-  inputMode?: "decimal";
-}) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-xs text-text-muted">{label}</span>
-      <input
-        type="text"
-        inputMode={inputMode}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder ?? "e.g. 3 3/8"}
-        className="h-11 w-full rounded-lg border border-border bg-surface-light px-3 text-sm text-text-primary outline-none placeholder:text-text-muted focus:border-blue"
-      />
-    </label>
-  );
 }
 
 function Select({
@@ -435,100 +370,11 @@ export default function DrillingSpecsForm({
       </div>
 
       <div className="glass p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Drilling specs</h2>
-          <label className="-my-2 flex min-h-10 items-center gap-2 text-xs text-text-muted">
-            <input
-              type="checkbox"
-              checked={draft.no_thumb}
-              onChange={(e) =>
-                onChange({ ...draft, no_thumb: e.target.checked })
-              }
-              className="h-4 w-4 accent-[var(--color-blue)]"
-            />
-            No thumb / two-handed
-          </label>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <Field
-            label={'PAP over "'}
-            value={draft.pap_over ?? ""}
-            onChange={set("pap_over")}
-            placeholder="e.g. 4 1/2"
-          />
-          <Field
-            label={'PAP up " (− = down)'}
-            value={draft.pap_up ?? ""}
-            onChange={set("pap_up")}
-            placeholder="e.g. 1/2"
-          />
-          {!draft.no_thumb && (
-            <Field
-              label={'Span "'}
-              value={draft.span ?? ""}
-              onChange={set("span")}
-              placeholder="e.g. 4 1/4"
-            />
-          )}
-          <Field
-            label="Finger size (left)"
-            value={draft.finger_size ?? ""}
-            onChange={set("finger_size")}
-            placeholder={'e.g. 43/64"'}
-          />
-          <Field
-            label="Finger size (right)"
-            value={draft.finger_size_2 ?? ""}
-            onChange={set("finger_size_2")}
-            placeholder="same as left"
-          />
-          <Field
-            label={'L finger pitch fwd "'}
-            value={draft.finger_pitch_forward ?? ""}
-            onChange={set("finger_pitch_forward")}
-            placeholder="e.g. 3/8"
-          />
-          <Field
-            label={'L finger pitch lat "'}
-            value={draft.finger_pitch_lateral ?? ""}
-            onChange={set("finger_pitch_lateral")}
-            placeholder="e.g. 1/4"
-          />
-          <Field
-            label={'R finger pitch fwd "'}
-            value={draft.finger_pitch_forward_2 ?? ""}
-            onChange={set("finger_pitch_forward_2")}
-            placeholder="same as left"
-          />
-          <Field
-            label={'R finger pitch lat "'}
-            value={draft.finger_pitch_lateral_2 ?? ""}
-            onChange={set("finger_pitch_lateral_2")}
-            placeholder="same as left"
-          />
-          {!draft.no_thumb && (
-            <>
-              <Field
-                label="Thumb size"
-                value={draft.thumb_size ?? ""}
-                onChange={set("thumb_size")}
-                placeholder={'e.g. 51/64"'}
-              />
-              <Field
-                label={'Thumb pitch fwd " (− = reverse)'}
-                value={draft.thumb_pitch_forward ?? ""}
-                onChange={set("thumb_pitch_forward")}
-                placeholder="e.g. -1/8"
-              />
-              <Field
-                label={'Thumb pitch lat "'}
-                value={draft.thumb_pitch_lateral ?? ""}
-                onChange={set("thumb_pitch_lateral")}
-                placeholder="e.g. 1/16"
-              />
-            </>
-          )}
-        </div>
+        <FitFields
+          title="Drilling specs"
+          draft={draft}
+          onChange={(fit) => onChange({ ...draft, ...fit })}
+        />
         <label className="mt-3 block">
           <span className="mb-1 block text-xs text-text-muted">
             Date drilled

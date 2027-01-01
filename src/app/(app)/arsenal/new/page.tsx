@@ -1,17 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { parseMeasure } from "@/lib/flightAnalysis";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 import { useToast } from "@/components/Toast";
 import BackButton from "@/components/BackButton";
 import DrillingSpecsForm, {
-  saveLastSpecs,
-  loadLastSpecs,
   type BallDraft,
 } from "@/components/arsenal/DrillingSpecsForm";
-import { useEffect } from "react";
+import { loadMySpecs } from "@/lib/bowlerSpecs";
+import { BowlingSpinner } from "@/components/Skeleton";
 
 const EMPTY_DRAFT: BallDraft = { no_thumb: false };
 
@@ -31,12 +30,24 @@ export default function NewBallPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [draft, setDraft] = useState<BallDraft>(EMPTY_DRAFT);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    const last = loadLastSpecs();
-    if (Object.keys(last).length > 0) setDraft((d) => ({ ...d, ...last }));
-  }, []);
+    async function prefill() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        router.push("/login");
+        return;
+      }
+      const { specs } = await loadMySpecs(supabase, user.id);
+      if (specs) setDraft(specs);
+      setLoading(false);
+    }
+    prefill();
+  }, [supabase, router]);
 
   async function save() {
     if (!draft.name?.trim()) {
@@ -100,9 +111,16 @@ export default function NewBallPage() {
       );
       return;
     }
-    saveLastSpecs(draft);
     toast("Ball added to your arsenal");
     router.push(`/arsenal/${ball.id}`);
+  }
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[60dvh] items-center justify-center">
+        <BowlingSpinner />
+      </div>
+    );
   }
 
   return (

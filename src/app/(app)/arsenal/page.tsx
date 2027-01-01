@@ -7,13 +7,16 @@ import { BowlingSpinner } from "@/components/Skeleton";
 import ErrorCard from "@/components/ErrorCard";
 import BackButton from "@/components/BackButton";
 import BallCard from "@/components/arsenal/BallCard";
-import { Sparkles, Plus, Ruler, ChevronRight } from "lucide-react";
+import { Sparkles, Plus, Ruler, Hand, ChevronRight } from "lucide-react";
 import type { Ball } from "@/lib/database.types";
+import { describePap, loadMySpecs, papFromSpecs } from "@/lib/bowlerSpecs";
+import type { PapPosition } from "@/lib/layoutGeometry";
 
 export default function ArsenalPage() {
   const supabase = createClient();
   const router = useRouter();
   const [balls, setBalls] = useState<Ball[]>([]);
+  const [savedPap, setSavedPap] = useState<PapPosition | undefined>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -26,11 +29,15 @@ export default function ArsenalPage() {
       router.push("/login");
       return;
     }
-    const { data, error: dbError } = await supabase
-      .from("balls")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false });
+    const [{ data, error: dbError }, mine] = await Promise.all([
+      supabase
+        .from("balls")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false }),
+      loadMySpecs(supabase, user.id),
+    ]);
+    if (mine.saved && mine.specs) setSavedPap(papFromSpecs(mine.specs));
     if (dbError) {
       setError(true);
     } else {
@@ -83,7 +90,15 @@ export default function ArsenalPage() {
                   title: "Add a ball",
                   sub: "Save a ball's specs and drilling for your pro shop",
                 },
-              ] as const
+                {
+                  href: "/arsenal/specs",
+                  icon: <Hand size={20} className="text-text-primary" />,
+                  title: "My specs",
+                  sub: savedPap
+                    ? `PAP ${describePap(savedPap)}`
+                    : "Save your PAP, finger sizes and pitches once",
+                },
+              ]
             ).map((action) => (
               <button
                 key={action.href}

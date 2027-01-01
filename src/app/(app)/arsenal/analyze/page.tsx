@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 import { useToast } from "@/components/Toast";
@@ -15,6 +15,8 @@ import {
   type SpeedUnit,
 } from "@/lib/flightAnalysis";
 import { recommendLayout } from "@/lib/layoutEngine";
+import { loadMySpecs, type MySpecs } from "@/lib/bowlerSpecs";
+import { BowlingSpinner } from "@/components/Skeleton";
 import { ArrowRight } from "lucide-react";
 
 export default function AnalyzePage() {
@@ -25,6 +27,21 @@ export default function AnalyzePage() {
   const [speedUnit, setSpeedUnit] = useState<SpeedUnit>("mph");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [mySpecs, setMySpecs] = useState<MySpecs | null>(null);
+
+  useEffect(() => {
+    async function load() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        router.push("/login");
+        return;
+      }
+      setMySpecs(await loadMySpecs(supabase, user.id));
+    }
+    load();
+  }, [supabase, router]);
 
   function handleAnalyze(input: AnalyzeInput) {
     setAnalysis(
@@ -71,6 +88,14 @@ export default function AnalyzePage() {
     }
   }
 
+  if (!mySpecs) {
+    return (
+      <div className="flex min-h-[60dvh] items-center justify-center">
+        <BowlingSpinner />
+      </div>
+    );
+  }
+
   return (
     <div className="animate-fade-in">
       <div className="mb-6 flex items-center gap-3">
@@ -86,7 +111,7 @@ export default function AnalyzePage() {
             Your speed, rev rate and release numbers define your style.
             It&apos;s the starting point for every layout decision.
           </p>
-          <AnalyzeForm onAnalyze={handleAnalyze} />
+          <AnalyzeForm mySpecs={mySpecs} onAnalyze={handleAnalyze} />
         </>
       ) : (
         <>
