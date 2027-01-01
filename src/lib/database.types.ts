@@ -128,6 +128,71 @@ export interface Database {
           },
         ];
       };
+      bowler_specs: {
+        Row: {
+          user_id: string;
+          hand: string;
+          no_thumb: boolean;
+          pap_over: number | null;
+          pap_up: number | null;
+          span: number | null;
+          finger_pitch_forward: number | null;
+          finger_pitch_lateral: number | null;
+          finger_pitch_forward_2: number | null;
+          finger_pitch_lateral_2: number | null;
+          thumb_pitch_forward: number | null;
+          thumb_pitch_lateral: number | null;
+          finger_size: string | null;
+          finger_size_2: string | null;
+          thumb_size: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          hand?: string;
+          no_thumb?: boolean;
+          pap_over?: number | null;
+          pap_up?: number | null;
+          span?: number | null;
+          finger_pitch_forward?: number | null;
+          finger_pitch_lateral?: number | null;
+          finger_pitch_forward_2?: number | null;
+          finger_pitch_lateral_2?: number | null;
+          thumb_pitch_forward?: number | null;
+          thumb_pitch_lateral?: number | null;
+          finger_size?: string | null;
+          finger_size_2?: string | null;
+          thumb_size?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          hand?: string;
+          no_thumb?: boolean;
+          pap_over?: number | null;
+          pap_up?: number | null;
+          span?: number | null;
+          finger_pitch_forward?: number | null;
+          finger_pitch_lateral?: number | null;
+          finger_pitch_forward_2?: number | null;
+          finger_pitch_lateral_2?: number | null;
+          thumb_pitch_forward?: number | null;
+          thumb_pitch_lateral?: number | null;
+          finger_size?: string | null;
+          finger_size_2?: string | null;
+          thumb_size?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bowler_specs_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       flight_analyses: {
         Row: {
           id: string;
@@ -464,6 +529,8 @@ export type PushSubscription =
   Database["public"]["Tables"]["push_subscriptions"]["Row"];
 
 export type Ball = Database["public"]["Tables"]["balls"]["Row"];
+export type BowlerSpecsRow =
+  Database["public"]["Tables"]["bowler_specs"]["Row"];
 export type FlightAnalysisRow =
   Database["public"]["Tables"]["flight_analyses"]["Row"];
 

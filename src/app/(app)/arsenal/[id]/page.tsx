@@ -10,7 +10,6 @@ import ErrorCard from "@/components/ErrorCard";
 import BackButton from "@/components/BackButton";
 import DrillingSpecsForm, {
   draftFromBall,
-  saveLastSpecs,
   type BallDraft,
 } from "@/components/arsenal/DrillingSpecsForm";
 import SpecSheetButton from "@/components/arsenal/SpecSheetButton";
@@ -113,7 +112,6 @@ export default function BallPage() {
     if (dbError) {
       toast(`Couldn't save. ${dbError.message}`, "error");
     } else {
-      saveLastSpecs(draft);
       toast("Ball saved");
       load();
     }

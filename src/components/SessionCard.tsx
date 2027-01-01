@@ -990,9 +990,11 @@ export default function SessionCard({
                       <input
                         type="text"
                         placeholder="Or type a venue"
+                        autoComplete="off"
+                        autoCorrect="off"
                         value={DEFAULT_VENUES.includes(editVenue) ? "" : editVenue}
                         onChange={(e) => setEditVenue(e.target.value)}
-                        className="mb-2 w-full rounded-lg border border-border bg-surface-light px-3 py-2 text-xs text-text-primary outline-none focus:border-blue"
+                        className="mb-2 w-full rounded-lg border border-border bg-surface-light px-3 py-2 text-base text-text-primary outline-none focus:border-blue"
                       />
                       <div className="mb-2 grid grid-cols-2 gap-1.5">
                         {EVENT_LABELS.map((label) => (

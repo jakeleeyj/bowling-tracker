@@ -6,12 +6,14 @@ import {
   STYLE_PRESETS,
   SPEC_LIMITS,
   kmhToMph,
+  formatMeasure,
   parseMeasure,
   mphToKmh,
   type BowlerSpecs,
   type SpeedUnit,
 } from "@/lib/flightAnalysis";
 import type { PapPosition, Handedness } from "@/lib/layoutGeometry";
+import { papFromSpecs, type MySpecs } from "@/lib/bowlerSpecs";
 
 const PRESET_LABELS: Record<keyof typeof STYLE_PRESETS, string> = {
   stroker: "Smooth and accurate",
@@ -57,8 +59,10 @@ export function loadStoredPap(): PapPosition | undefined {
 }
 
 export default function AnalyzeForm({
+  mySpecs,
   onAnalyze,
 }: {
+  mySpecs: MySpecs;
   onAnalyze: (input: AnalyzeInput) => void;
 }) {
   const [mode, setMode] = useState<"preset" | "manual">("preset");
@@ -75,12 +79,17 @@ export default function AnalyzeForm({
   const [twoHanded, setTwoHanded] = useState(false);
 
   useEffect(() => {
-    if (localStorage.getItem(HAND_KEY) === "left") setHand("left");
-    if (localStorage.getItem(GRIP_KEY) === "two") setTwoHanded(true);
-    const storedPap = loadStoredPap();
-    if (storedPap) {
-      setPapOver(String(storedPap.over));
-      setPapUp(storedPap.up !== 0 ? String(storedPap.up) : "");
+    const { specs, hand: savedHand, saved } = mySpecs;
+    if ((savedHand ?? localStorage.getItem(HAND_KEY)) === "left")
+      setHand("left");
+    if (saved ? specs?.no_thumb : localStorage.getItem(GRIP_KEY) === "two") {
+      setTwoHanded(true);
+      setPreset("two-handed");
+    }
+    const knownPap = (specs && papFromSpecs(specs)) ?? loadStoredPap();
+    if (knownPap) {
+      setPapOver(formatMeasure(knownPap.over));
+      setPapUp(knownPap.up !== 0 ? formatMeasure(knownPap.up) : "");
     }
     // km/h is the default; only switch if the user chose mph before
     if (localStorage.getItem(SPEED_UNIT_KEY) === "mph") {
@@ -89,7 +98,7 @@ export default function AnalyzeForm({
         String(Math.round(kmhToMph(parseFloat(s) || 28) * 10) / 10),
       );
     }
-  }, []);
+  }, [mySpecs]);
 
   function switchUnit(unit: SpeedUnit) {
     if (unit === speedUnit) return;

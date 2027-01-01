@@ -19,7 +19,18 @@ import {
   type LaneCondition,
   type LayoutRecommendation,
 } from "@/lib/layoutEngine";
-import { parseMeasure, type BowlerSpecs } from "@/lib/flightAnalysis";
+import {
+  formatMeasure,
+  parseMeasure,
+  type BowlerSpecs,
+} from "@/lib/flightAnalysis";
+import {
+  describePap,
+  loadMySpecs,
+  papFromSpecs,
+  specsToColumns,
+  type SpecsDraft,
+} from "@/lib/bowlerSpecs";
 import type { Handedness } from "@/lib/layoutGeometry";
 import {
   HAND_KEY,
@@ -67,6 +78,11 @@ export default function LayoutPage() {
   const [storedPap, setStoredPap] = useState<PapPosition | undefined>(
     undefined,
   );
+  const [savedSpecs, setSavedSpecs] = useState<SpecsDraft | null>(null);
+  const [papSource, setPapSource] = useState<"account" | "device" | null>(
+    null,
+  );
+  const [editingPap, setEditingPap] = useState(false);
   const [ballName, setBallName] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -78,36 +94,55 @@ export default function LayoutPage() {
       router.push("/login");
       return;
     }
-    const { data } = await supabase
-      .from("flight_analyses")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const [{ data }, mine] = await Promise.all([
+      supabase
+        .from("flight_analyses")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      loadMySpecs(supabase, user.id),
+    ]);
     setLatest(data ?? null);
+
+    const accountPap = mine.specs ? papFromSpecs(mine.specs) : undefined;
+    const pap = accountPap ?? loadStoredPap();
+    setPapSource(accountPap ? "account" : pap ? "device" : null);
+    setStoredPap(pap);
+    setEditingPap(!pap);
+    if (pap) {
+      setCustomPapOver(formatMeasure(pap.over));
+      setCustomPapUp(pap.up !== 0 ? formatMeasure(pap.up) : "");
+    }
+    setCustomSpan(mine.specs?.span ?? "");
+    if (mine.saved && mine.specs) setSavedSpecs(mine.specs);
+
+    const two = mine.saved
+      ? mine.specs?.no_thumb === true
+      : localStorage.getItem(GRIP_KEY) === "two";
+    setTwoHanded(two);
+    setCustomGrip(two ? "two" : "one");
+    if ((mine.hand ?? localStorage.getItem(HAND_KEY)) === "left")
+      setHand("left");
     setLoading(false);
   }, [supabase, router]);
 
   useEffect(() => {
-    if (localStorage.getItem(HAND_KEY) === "left") setHand("left");
-    if (localStorage.getItem(GRIP_KEY) === "two") {
-      setTwoHanded(true);
-      setCustomGrip("two");
-    }
-    setStoredPap(loadStoredPap());
     load();
   }, [load]);
 
-  // Typing a PAP in custom mode remembers it, same as the analyze form.
+  // Without a PAP on the account, one typed here is remembered on the device.
+  // Otherwise it only changes the layout being tested.
   useEffect(() => {
+    if (papSource === "account") return;
     const over = parseMeasure(customPapOver);
     if (!Number.isFinite(over)) return;
     const up = parseMeasure(customPapUp);
     const pap = { over, up: Number.isFinite(up) ? up : 0 };
     localStorage.setItem(PAP_KEY, JSON.stringify(pap));
     setStoredPap(pap);
-  }, [customPapOver, customPapUp]);
+  }, [customPapOver, customPapUp, papSource]);
 
   if (loading) {
     return (
@@ -118,11 +153,13 @@ export default function LayoutPage() {
   }
 
   // In custom mode the grip picker decides; recommended mode follows the
-  // saved style / stored preference.
+  // saved specs, then the saved style / stored preference.
   const isTwoHanded =
     mode === "custom"
       ? customGrip === "two"
-      : latest?.style === "two-handed" || twoHanded;
+      : savedSpecs
+        ? savedSpecs.no_thumb
+        : latest?.style === "two-handed" || twoHanded;
   const effectiveSystem =
     mode === "custom"
       ? isTwoHanded
@@ -186,6 +223,7 @@ export default function LayoutPage() {
   async function saveToBall() {
     if (!layout || !ballName.trim() || saving) return;
     setSaving(true);
+    const pap = mode === "custom" ? customPap : (storedPap ?? customPap);
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -203,10 +241,13 @@ export default function LayoutPage() {
         val_angle: layout.dualAngle.valAngle,
         pin_buffer: layout.vls.pinBuffer,
         psa_to_pap: layout.twoLS.psaToPap,
-        pap_over: (mode === "custom" ? customPap : (storedPap ?? customPap))
-          .over,
-        pap_up: (mode === "custom" ? customPap : (storedPap ?? customPap)).up,
-        no_thumb: isTwoHanded,
+        ...specsToColumns({
+          ...savedSpecs,
+          span: mode === "custom" ? customSpan : savedSpecs?.span,
+          no_thumb: isTwoHanded,
+        }),
+        pap_over: pap.over,
+        pap_up: pap.up,
       })
       .select("id")
       .single();
@@ -242,9 +283,11 @@ export default function LayoutPage() {
         type="text"
         inputMode={inputMode}
         placeholder={"e.g. 3 3/8"}
+        autoComplete="off"
+        autoCorrect="off"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        className="h-11 w-full rounded-lg border border-border bg-surface-light px-3 text-sm text-text-primary outline-none placeholder:text-text-muted focus:border-blue"
+        className="h-11 w-full rounded-lg border border-border bg-surface-light px-3 text-base text-text-primary outline-none placeholder:text-text-muted focus:border-blue"
       />
     </label>
   );
@@ -412,16 +455,43 @@ export default function LayoutPage() {
               </>
             )}
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            {customField(
-              `PAP over " (default ${isTwoHanded ? "5" : "4.5"})`,
-              customPapOver,
-              setCustomPapOver,
-            )}
-            {customField('PAP up " (− = down)', customPapUp, setCustomPapUp)}
-            {!isTwoHanded &&
-              customField('Span " (optional)', customSpan, setCustomSpan)}
-          </div>
+          {papSource && (
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <p className="text-sm text-text-primary">
+                PAP {describePap(customPap)}
+              </p>
+              <button
+                onClick={() => setEditingPap(!editingPap)}
+                aria-expanded={editingPap}
+                className="-mx-2 px-2 py-2.5 text-xs font-semibold text-blue transition-opacity active:opacity-60"
+              >
+                {editingPap ? "Done" : "Edit"}
+              </button>
+            </div>
+          )}
+          {editingPap && (
+            <>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                {customField(
+                  `PAP over " (default ${isTwoHanded ? "5" : "4.5"})`,
+                  customPapOver,
+                  setCustomPapOver,
+                )}
+                {customField(
+                  'PAP up " (− = down)',
+                  customPapUp,
+                  setCustomPapUp,
+                )}
+                {!isTwoHanded &&
+                  customField('Span " (optional)', customSpan, setCustomSpan)}
+              </div>
+              {papSource === "account" && (
+                <p className="mt-2 text-[11px] leading-relaxed text-text-muted">
+                  Only changes this layout.
+                </p>
+              )}
+            </>
+          )}
           {effectiveSystem === "2ls" &&
             layout &&
             !isValid2LS(
@@ -476,6 +546,8 @@ export default function LayoutPage() {
                 value={ballName}
                 onChange={(e) => setBallName(e.target.value)}
                 placeholder="e.g. Storm Phaze II"
+                autoComplete="off"
+                autoCorrect="off"
                 maxLength={60}
                 className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface-light px-4 text-base text-text-primary outline-none placeholder:text-text-muted focus:border-blue"
               />
